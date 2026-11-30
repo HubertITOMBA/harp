@@ -64,7 +64,7 @@ export function PSDMTLink({ className, children, ptversion, envId }: PSDMTLinkPr
           targetType: "environment",
           envId,
           tool: "psdmt",
-        });
+        }, { netid: netid ?? undefined });
 
         if (launchResult.success) {
           toast.success(`Data Mover (PTools ${ptCheck.display} / pt${ptCheck.folderSuffix}) en cours de lancement...`);

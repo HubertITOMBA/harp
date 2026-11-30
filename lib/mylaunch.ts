@@ -279,18 +279,34 @@ async function probeHealth(
 }
 
 /**
- * Trouve le port du launcher de CET utilisateur (hash netid + scan parallele + match health.user).
+ * Normalise un NetID de portail ou un health.user.
+ * Le domaine Windows est retiré avant le trim final. Un nombre ou un objet n'est pas une identité.
+ */
+function launcherUserName(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const withoutDomain = value.split("\\").pop() ?? "";
+  return withoutDomain.trim().toLowerCase();
+}
+
+/**
+ * Trouve le launcher dont health.user est exactement le NetID demandé.
+ * Un port qui répond, préféré ou mis en cache, n'est pas une identité.
+ * Deux launchers du même NetID, notamment deux sessions Citrix du même
+ * utilisateur, ne peuvent pas être départagés : aucun n'est choisi.
+ * Sans NetID, aucun lancement n'est tenté.
+ *
+ * @param netidOrUsername - NetID authentifié du portail, éventuellement préfixé du domaine
+ * @param timeoutMs - Délai de chaque sonde /health
+ * @returns Le seul port correspondant, ou null
  */
 export async function resolveLauncherPort(
   netidOrUsername?: string | null,
   timeoutMs: number = 400
 ): Promise<{ port: number; health?: any } | null> {
-  const preferred = getLauncherPortForUser(netidOrUsername);
-  const wantUser = (netidOrUsername || "")
-    .trim()
-    .toLowerCase()
-    .split("\\")
-    .pop() || "";
+  const wantUser = launcherUserName(netidOrUsername);
+  if (!wantUser) return null;
+
+  const preferred = getLauncherPortForUser(wantUser);
   const cached = getCachedLauncherPort();
   const candidates: number[] = [];
   if (cached) candidates.push(cached);
@@ -307,29 +323,14 @@ export async function resolveLauncherPort(
     })
   );
 
-  const okProbes = probes.filter((p) => p.ok);
-  if (okProbes.length === 0) return null;
+  const matched = probes.filter(
+    (probe) => probe.ok && launcherUserName(probe.health?.user) === wantUser
+  );
+  if (matched.length !== 1) return null;
 
-  // Priorite: health.user === netid Windows (critique Citrix multi-sessions)
-  if (wantUser) {
-    const matched = okProbes.find(
-      (p) => p.health?.user && String(p.health.user).toLowerCase() === wantUser
-    );
-    if (matched) {
-      setCachedLauncherPort(matched.port);
-      return { port: matched.port, health: matched.health };
-    }
-  }
-
-  const preferredHit = okProbes.find((p) => p.port === preferred);
-  if (preferredHit) {
-    setCachedLauncherPort(preferredHit.port);
-    return { port: preferredHit.port, health: preferredHit.health };
-  }
-
-  const first = okProbes[0];
-  setCachedLauncherPort(first.port);
-  return { port: first.port, health: first.health };
+  const chosen = matched[0];
+  setCachedLauncherPort(chosen.port);
+  return { port: chosen.port, health: chosen.health };
 }
 
 const FREE_TARGET_KEYS = new Set([

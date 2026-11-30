@@ -67,7 +67,7 @@ export function PSIDELink({ className, children, ptversion, envId }: PSIDELinkPr
           targetType: "environment",
           envId,
           tool: "pside",
-        });
+        }, { netid: netid ?? undefined });
 
         if (launchResult.success) {
           toast.success(`Application Designer (PTools ${ptCheck.display} / pt${ptCheck.folderSuffix}) en cours de lancement...`);

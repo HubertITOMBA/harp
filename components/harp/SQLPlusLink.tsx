@@ -50,7 +50,7 @@ export function SQLPlusLink({ className, children, envId }: SQLPlusLinkProps) {
           targetType: "environment",
           envId,
           tool: "sqlplus",
-        });
+        }, { netid: netid ?? undefined });
 
         if (launchResult.success) {
           toast.success('SQL*Plus est en cours de lancement...');
@@ -62,7 +62,7 @@ export function SQLPlusLink({ className, children, envId }: SQLPlusLinkProps) {
         }
       };
 
-      const health = await checkLauncherHealth(800);
+      const health = await checkLauncherHealth(800, netid);
       if (!health.running) {
         showLauncherNotRunningToast({ onContinue: () => void doLaunch() });
         return;

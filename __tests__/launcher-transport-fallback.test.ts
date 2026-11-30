@@ -18,6 +18,7 @@ import {
   launchLocalTool,
   launchPortalAdminPutty,
   launchTargetBoundTool,
+  getLauncherPortForUser,
 } from "@/lib/mylaunch";
 import { signLegacyV1Fixture } from "./legacy-v1-fixture";
 
@@ -87,10 +88,15 @@ function installDocument() {
 
 function installFetch(launchShouldFail: boolean) {
   const seen: string[] = [];
+  const alicePort = getLauncherPortForUser("alice");
   global.fetch = jest.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     seen.push(url);
     if (url.includes("/health")) {
+      const port = Number(new URL(url).port);
+      if (port !== alicePort) {
+        return { ok: false, json: async () => ({}) } as Response;
+      }
       return { ok: true, json: async () => ({ user: "alice" }) } as Response;
     }
     if (url.includes("/launch")) {

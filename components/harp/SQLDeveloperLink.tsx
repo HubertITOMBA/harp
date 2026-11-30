@@ -56,7 +56,7 @@ export function SQLDeveloperLink({ className, children }: SQLDeveloperLinkProps)
         }
       };
 
-      const health = await checkLauncherHealth(800);
+      const health = await checkLauncherHealth(800, netid);
       if (!health.running) {
         showLauncherNotRunningToast({ onContinue: () => void doLaunch() });
         return;

@@ -481,7 +481,7 @@ try {
 
     $exe = $toolInfo.path
     $cmdarg = $toolInfo.cmdarg
-    $pkeyfile = $toolInfo.pkeyfile
+    $pkeyfile = if ($toolInfo.PSObject.Properties['pkeyfile']) { $toolInfo.pkeyfile } else { $null }
     
     Write-Host "Informations récupérées:" -ForegroundColor Green
     Write-Host "  - Chemin: $exe" -ForegroundColor Gray
@@ -573,6 +573,13 @@ try {
         Write-Host "  - Argument: '$arg' (type: $($arg.GetType().Name))" -ForegroundColor Gray
     }
 
+    # Memoriser les processus SQL Developer existants dans cette session avant lancement.
+    $sqlDevSessionId = [System.Diagnostics.Process]::GetCurrentProcess().SessionId
+    $sqlDevPreviousPids = @()
+    if ($tool -eq 'sqldeveloper') {
+        $sqlDevPreviousPids = @(Get-Process -Name 'sqldeveloper64W' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $sqlDevSessionId } | ForEach-Object { $_.Id })
+    }
+
     Write-Log "Launching: $exe $($processArgs -join ' ')"
 
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
@@ -616,7 +623,22 @@ try {
         
         # Attendre un peu pour voir si le processus démarre correctement
         Start-Sleep -Milliseconds 500
-        if ($proc.HasExited) {
+        $processEnded = $proc.HasExited
+        if ($processEnded -and $tool -eq 'sqldeveloper') {
+            # SQL Developer peut transférer son démarrage à sqldeveloper64W.exe.
+            # Ne considérer comme succès que le processus de la même session Citrix.
+            $sqlDevNewProcesses = @()
+            for ($attempt = 0; $attempt -le 12; $attempt++) {
+                $sqlDevNewProcesses = @(Get-Process -Name 'sqldeveloper64W' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $sqlDevSessionId -and $_.Id -notin $sqlDevPreviousPids })
+                if ($sqlDevNewProcesses.Count -gt 0) { break }
+                if ($attempt -lt 12) { Start-Sleep -Milliseconds 250 }
+            }
+            if ($sqlDevNewProcesses.Count -gt 0) {
+                Write-Log "SQL Developer: nouveau processus secondaire detecte dans la session $sqlDevSessionId"
+                $processEnded = $false
+            }
+        }
+        if ($processEnded) {
             Write-Host "ATTENTION: Le processus s'est terminé immédiatement (Code de sortie: $($proc.ExitCode))" -ForegroundColor Yellow
             Write-Log "ATTENTION: Processus terminé immédiatement (Code: $($proc.ExitCode))"
             Write-Host "`nAppuyez sur une touche pour fermer cette fenêtre..." -ForegroundColor Yellow
