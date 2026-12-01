@@ -25,8 +25,17 @@ if ([string]::IsNullOrWhiteSpace($Url) -and -not [string]::IsNullOrWhiteSpace($U
     }
 }
 
+function Hide-LaunchToken([string]$text) {
+    if ([string]::IsNullOrEmpty($text)) { return $text }
+    $masked = [regex]::Replace($text, '(?i)token=[^&\s]+', 'token=(présent)')
+    $masked = [regex]::Replace($masked, '(?i)token%3d[^&\s]+', 'token=(présent)')
+    $masked = [regex]::Replace($masked, '(?i)"token"\s*:\s*"[^"]*"', '"token":"(présent)"')
+    return $masked
+}
+
 # Log de demarrage IMMEDIAT (avant toute autre logique) - toujours tenter TEMP + W: + script
 function Write-BootstrapLog([string]$message) {
+    $message = Hide-LaunchToken $message
     $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss.fff')
     $line = "[$stamp] BOOT $message"
     $targets = @(
@@ -144,12 +153,8 @@ function Get-LauncherLogDir {
     return $null
 }
 
-function Hide-LaunchToken([string]$text) {
-    if ([string]::IsNullOrEmpty($text)) { return $text }
-    return [regex]::Replace($text, 'token=[^&\s]+', 'token=(présent)')
-}
-
 function Write-Log($message) {
+    $message = Hide-LaunchToken ([string]$message)
     try {
         $logDir = Get-LauncherLogDir
         $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss.fff')
@@ -171,6 +176,7 @@ function Write-Log($message) {
 }
 
 function Show-Error($message) {
+    $message = Hide-LaunchToken ([string]$message)
     Write-Host "`n========================================" -ForegroundColor Red
     Write-Host "ERREUR: $message" -ForegroundColor Red
     Write-Host "========================================`n" -ForegroundColor Red
@@ -241,8 +247,9 @@ function Get-ToolInfoFromAPI($tool, $launchToken) {
         [System.Net.ServicePointManager]::ServerCertificateValidationCallback = $delegate
     } catch {
         # Si la création du délégué échoue, ignorer silencieusement (certains environnements peuvent avoir des restrictions)
-        Write-Host "Avertissement: Impossible de configurer la validation SSL - $($_.Exception.Message)" -ForegroundColor Yellow
-        Write-Log "Avertissement: Validation SSL non configurée - $($_.Exception.Message)"
+        $sslWarning = Hide-LaunchToken ([string]$_.Exception.Message)
+        Write-Host "Avertissement: Impossible de configurer la validation SSL - $sslWarning" -ForegroundColor Yellow
+        Write-Log "Avertissement: Validation SSL non configurée - $sslWarning"
     }
     
     if ([string]::IsNullOrWhiteSpace([string]$launchToken)) {
@@ -300,7 +307,7 @@ function Get-ToolInfoFromAPI($tool, $launchToken) {
             $response = Invoke-RestMethod @params
             
             Write-Host "Réponse API reçue avec succès" -ForegroundColor Green
-            Write-Log "Réponse API: $($response | ConvertTo-Json -Compress)"
+            Write-Log "Réponse API: $(Hide-LaunchToken ([string]($response | ConvertTo-Json -Compress)))"
             
             return $response
             
@@ -314,7 +321,7 @@ function Get-ToolInfoFromAPI($tool, $launchToken) {
                 $statusDescription = $webException.Response.StatusDescription
             }
             
-            $errorDetails = "Erreur HTTP: $statusCode $statusDescription - $($webException.Message)"
+            $errorDetails = Hide-LaunchToken "Erreur HTTP: $statusCode $statusDescription - $($webException.Message)"
             
             if ($attempt -lt $maxRetries) {
                 Write-Host "Échec de la tentative $attempt. Nouvelle tentative dans $retryDelay secondes..." -ForegroundColor Yellow
@@ -323,16 +330,18 @@ function Get-ToolInfoFromAPI($tool, $launchToken) {
             } else {
                 $errorMsg = "Erreur lors de l'appel API après $maxRetries tentatives: $errorDetails"
                 if ($webException.InnerException) {
-                    $errorMsg += "`nErreur interne: $($webException.InnerException.Message)"
+                    $errorMsg += "`nErreur interne: $(Hide-LaunchToken ([string]$webException.InnerException.Message))"
                 }
+                $errorMsg = Hide-LaunchToken $errorMsg
                 Write-Log $errorMsg
                 throw $errorMsg
             }
         } catch {
-            $errorMsg = "Erreur lors de l'appel API: $($_.Exception.Message)"
+            $errorMsg = "Erreur lors de l'appel API: $(Hide-LaunchToken ([string]$_.Exception.Message))"
             if ($_.Exception.InnerException) {
-                $errorMsg += "`nErreur interne: $($_.Exception.InnerException.Message)"
+                $errorMsg += "`nErreur interne: $(Hide-LaunchToken ([string]$_.Exception.InnerException.Message))"
             }
+            $errorMsg = Hide-LaunchToken $errorMsg
             
             if ($attempt -lt $maxRetries) {
                 Write-Host "Échec de la tentative $attempt. Nouvelle tentative dans $retryDelay secondes..." -ForegroundColor Yellow
@@ -450,13 +459,13 @@ try {
         }
         if ($usePortArg) {
             $portArg = "--explicitly-allowed-ports=6000"
-            Write-Log "Lancement navigateur: $browserExe $portArg $targetUrl"
+            Write-Log "Lancement navigateur: $browserExe $portArg $(Hide-LaunchToken ([string]$targetUrl))"
             Start-Process -FilePath $browserExe -ArgumentList $portArg, $targetUrl
         } elseif ($firefoxProfilePath) {
-            Write-Log "Lancement Firefox (profil port 6000): $browserExe -profile `"$firefoxProfilePath`" $targetUrl"
+            Write-Log "Lancement Firefox (profil port 6000): $browserExe -profile `"$firefoxProfilePath`" $(Hide-LaunchToken ([string]$targetUrl))"
             Start-Process -FilePath $browserExe -ArgumentList "-profile", $firefoxProfilePath, $targetUrl
         } else {
-            Write-Log "Lancement navigateur: $browserExe $targetUrl"
+            Write-Log "Lancement navigateur: $browserExe $(Hide-LaunchToken ([string]$targetUrl))"
             Start-Process -FilePath $browserExe -ArgumentList $targetUrl
         }
         Write-Host "Navigateur lance avec l'URL (port 6000 autorise)" -ForegroundColor Green
@@ -485,7 +494,7 @@ try {
     
     Write-Host "Informations récupérées:" -ForegroundColor Green
     Write-Host "  - Chemin: $exe" -ForegroundColor Gray
-    Write-Host "  - Arguments par défaut: $cmdarg" -ForegroundColor Gray
+    Write-Host "  - Arguments par défaut: $(Hide-LaunchToken ([string]$cmdarg))" -ForegroundColor Gray
     if ($pkeyfile) {
         Write-Host "  - Clé SSH: $pkeyfile" -ForegroundColor Gray
     }
@@ -567,10 +576,10 @@ try {
         }
     }
     
-    Write-Host "Arguments construits: $($processArgs -join ' ')" -ForegroundColor Yellow
+    Write-Host "Arguments construits: $(Hide-LaunchToken (($processArgs | ForEach-Object { [string]$_ }) -join ' '))" -ForegroundColor Yellow
     Write-Host "Nombre d'arguments: $($processArgs.Count)" -ForegroundColor Yellow
     foreach ($arg in $processArgs) {
-        Write-Host "  - Argument: '$arg' (type: $($arg.GetType().Name))" -ForegroundColor Gray
+        Write-Host "  - Argument: '$(Hide-LaunchToken ([string]$arg))' (type: $($arg.GetType().Name))" -ForegroundColor Gray
     }
 
     # Memoriser les processus SQL Developer existants dans cette session avant lancement.
@@ -580,7 +589,7 @@ try {
         $sqlDevPreviousPids = @(Get-Process -Name 'sqldeveloper64W' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $sqlDevSessionId } | ForEach-Object { $_.Id })
     }
 
-    Write-Log "Launching: $exe $($processArgs -join ' ')"
+    Write-Log "Launching: $exe $(Hide-LaunchToken (($processArgs | ForEach-Object { [string]$_ }) -join ' '))"
 
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = $exe
@@ -600,7 +609,7 @@ try {
     }
     $startInfo.Arguments = $argumentString.Trim()
     
-    Write-Host "Commande complete: $exe $($startInfo.Arguments)" -ForegroundColor Cyan
+    Write-Host "Commande complete: $exe $(Hide-LaunchToken ([string]$startInfo.Arguments))" -ForegroundColor Cyan
 
     Write-Host "Lancement de l'application..." -ForegroundColor Green
 
@@ -646,7 +655,7 @@ try {
             exit 1
         }
     } catch {
-        Write-Host "Erreur lors du lancement avec Start-Process: $_" -ForegroundColor Red
+        Write-Host "Erreur lors du lancement avec Start-Process: $(Hide-LaunchToken ([string]$_))" -ForegroundColor Red
         # Essayer avec Process.Start comme fallback
         Write-Host "Tentative avec Process.Start..." -ForegroundColor Yellow
         try {
@@ -680,8 +689,8 @@ try {
     exit 0
 }
 catch {
-    $errorMsg = $_.Exception.Message
-    $errorDetails = $_.Exception.ToString()
+    $errorMsg = Hide-LaunchToken ([string]$_.Exception.Message)
+    $errorDetails = Hide-LaunchToken ([string]$_.Exception.ToString())
     
     Show-Error $errorMsg
     Write-Host "Détails de l'erreur:" -ForegroundColor Red

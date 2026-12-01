@@ -37,10 +37,14 @@ function Get-HarpUserLauncherPort([string]$UserName) {
 
 function Hide-LaunchToken([string]$text) {
     if ([string]::IsNullOrEmpty($text)) { return $text }
-    return [regex]::Replace($text, 'token=[^&\s]+', 'token=(présent)')
+    $masked = [regex]::Replace($text, '(?i)token=[^&\s]+', 'token=(présent)')
+    $masked = [regex]::Replace($masked, '(?i)token%3d[^&\s]+', 'token=(présent)')
+    $masked = [regex]::Replace($masked, '(?i)"token"\s*:\s*"[^"]*"', '"token":"(présent)"')
+    return $masked
 }
 
 function Write-ServerBootLog([string]$message) {
+    $message = Hide-LaunchToken $message
     $stamp = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss.fff")
     $line = "[$stamp] SERVER $message"
     foreach ($logFile in @(
@@ -175,7 +179,7 @@ try {
         $path = $url.AbsolutePath
         $query = $url.Query
         
-        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Requete: $($request.HttpMethod) $path$query" -ForegroundColor Gray
+        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Requete: $($request.HttpMethod) $(Hide-LaunchToken "$path$query")" -ForegroundColor Gray
         
         function Send-JsonResponse {
             param(
@@ -223,7 +227,7 @@ try {
         if ($path -eq "/health" -or $path -eq "/") {
             try {
                 $stampH = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss.fff")
-                $lineH = "[$stampH] /health port=$Port user=$userName from=$($request.RemoteEndPoint)"
+                $lineH = Hide-LaunchToken "[$stampH] /health port=$Port user=$userName from=$($request.RemoteEndPoint)"
                 foreach ($logFile in @(
                     $(if (Test-Path "W:\") { "W:\portal\HARP\launcher\logs\server.log" } else { $null }),
                     (Join-Path $PSScriptRoot "logs\server.log"),
@@ -261,7 +265,7 @@ try {
                     Write-Host "  Script: $launcherScript" -ForegroundColor Gray
 
                     $stamp0 = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss.fff")
-                    $preLine = "[$stamp0] /launch REQUEST user=$userName port=$Port tool=$tool url=$(Hide-LaunchToken $mylaunchUrl)"
+                    $preLine = Hide-LaunchToken "[$stamp0] /launch REQUEST user=$userName port=$Port tool=$tool url=$(Hide-LaunchToken $mylaunchUrl)"
                     foreach ($logFile in @(
                         $(if (Test-Path "W:\") { "W:\portal\HARP\launcher\logs\server.log" } else { $null }),
                         (Join-Path $PSScriptRoot "logs\server.log"),
@@ -294,7 +298,7 @@ try {
                         -WorkingDirectory $workDir
 
                     $stamp1 = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss.fff")
-                    $postLine = "[$stamp1] /launch STARTED tool=$tool pid=$($launcherProcess.Id)"
+                    $postLine = Hide-LaunchToken "[$stamp1] /launch STARTED tool=$tool pid=$($launcherProcess.Id)"
                     foreach ($logFile in @(
                         $(if (Test-Path "W:\") { "W:\portal\HARP\launcher\logs\server.log" } else { $null }),
                         (Join-Path $PSScriptRoot "logs\server.log"),
@@ -325,15 +329,16 @@ try {
                     
                     Write-Host "  [OK] $tool PID=$($launcherProcess.Id)" -ForegroundColor Green
                 } catch {
+                    $safeError = Hide-LaunchToken ([string]$_.Exception.Message)
                     if ($format -eq "html") {
-                        Send-HtmlResponse -StatusCode 500 -Html "<!doctype html><html><body>Erreur: $([System.Net.WebUtility]::HtmlEncode($_.Exception.Message))</body></html>"
+                        Send-HtmlResponse -StatusCode 500 -Html "<!doctype html><html><body>Erreur: $([System.Net.WebUtility]::HtmlEncode($safeError))</body></html>"
                     } else {
                         Send-JsonResponse -StatusCode 500 -Data @{
                             success = $false
-                            error = $_.Exception.Message
+                            error = $safeError
                         }
                     }
-                    Write-Host "  [ERREUR] $($_.Exception.Message)" -ForegroundColor Red
+                    Write-Host "  [ERREUR] $safeError" -ForegroundColor Red
                 }
             } else {
                 Send-JsonResponse -StatusCode 400 -Data @{
@@ -357,8 +362,9 @@ try {
         }
     }
 } catch {
-    Write-ServerBootLog "ERREUR boucle serveur: $_"
-    Write-Host "`nErreur du serveur: $_" -ForegroundColor Red
+    $serverError = Hide-LaunchToken ([string]$_)
+    Write-ServerBootLog "ERREUR boucle serveur: $serverError"
+    Write-Host "`nErreur du serveur: $serverError" -ForegroundColor Red
 } finally {
     try {
         if ($null -ne $listener -and $listener.IsListening) { $listener.Stop() }
