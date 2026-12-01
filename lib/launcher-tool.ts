@@ -155,12 +155,7 @@ export async function readTargetBoundLauncherTool(
     const hostname = payload.hostname.trim();
     launchHost = ip !== "" ? ip : hostname;
     if (tool === "filezilla") {
-      let sftpUrl = `sftp://${netid}@${ip}:22/`;
-      if (user.pkeyfile?.trim()) {
-        const keyfile = user.pkeyfile.trim().replace(/\\/g, "/");
-        sftpUrl += `?keyfile=${keyfile}`;
-      }
-      dynamicArgs = sftpUrl;
+      dynamicArgs = `sftp://${netid}@${ip}:22/`;
     }
   } else if (tool === "sqlplus") {
     dynamicArgs = `/@${payload.aliasql}`;

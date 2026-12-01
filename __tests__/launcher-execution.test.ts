@@ -175,6 +175,22 @@ describe("exécution target-bound", () => {
     expect(String(result.body.cmdarg)).not.toContain("bob");
   });
 
+  it("FileZilla n'ajoute pas keyfile et conserve la clé du compte signé", async () => {
+    const result = await consume(sign(serverPayload("filezilla")), "filezilla", {
+      pkeyfile: "C:\\keys\\client.ppk",
+      user: "bob",
+    });
+    expect(result.status).toBe(200);
+    expect(result.body.cmdarg).toBe("sftp://alice@10.1.1.1:22/");
+    expect(String(result.body.cmdarg)).not.toContain("keyfile");
+    expect(result.body.pkeyfile).toBe("C:\\keys\\alice.ppk");
+    expect(result.body.netid).toBe("alice");
+    expect(result.body.ip).toBe("10.1.1.1");
+    expect(result.body.hostname).toBe("srvA");
+    expect(result.body.launchHost).toBe("10.1.1.1");
+    expect(result.body.serverId).toBe(5);
+  });
+
   it("SQL*Plus ignore aliasql de la query", async () => {
     const result = await consume(sign(envPayload("sqlplus")), "sqlplus");
     expect(result.status).toBe(200);
