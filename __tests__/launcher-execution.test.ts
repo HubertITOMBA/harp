@@ -181,7 +181,7 @@ describe("exécution target-bound", () => {
       user: "bob",
     });
     expect(result.status).toBe(200);
-    expect(result.body.cmdarg).toBe("sftp://alice@10.1.1.1:22/");
+    expect(result.body.cmdarg).toBe("--logontype=interactive sftp://alice@10.1.1.1:22/");
     expect(String(result.body.cmdarg)).not.toContain("keyfile");
     expect(result.body.pkeyfile).toBe("C:\\keys\\alice.ppk");
     expect(result.body.netid).toBe("alice");
