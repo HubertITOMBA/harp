@@ -73,7 +73,7 @@ echo Demarrage du serveur launcher...
 if /I "%VISIBLE%"=="1" (
     start "HARP-Launcher-Server" powershell.exe -ExecutionPolicy Bypass -NoExit -File "%SERVER_SCRIPT%"
 ) else (
-    start "HARP-Launcher-Server" powershell.exe -ExecutionPolicy Bypass -WindowStyle Minimized -File "%SERVER_SCRIPT%"
+    start "HARP-Launcher-Server" powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File "%SERVER_SCRIPT%"
 )
 
 echo Attente du demarrage (4s)...
