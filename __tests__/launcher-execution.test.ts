@@ -42,6 +42,7 @@ jest.mock("@/lib/db", () => ({
   db: {
     harptools: { findFirst: jest.fn() },
     user: { findUnique: jest.fn() },
+    harpserve: { findUnique: jest.fn() },
   },
 }));
 
@@ -55,6 +56,7 @@ const findGrants = prisma.harprolesubrole.findMany as jest.Mock;
 const findScopes = prisma.harpuserscope.findMany as jest.Mock;
 const findTool = db.harptools.findFirst as jest.Mock;
 const findUser = db.user.findUnique as jest.Mock;
+const findServerHome = db.harpserve.findUnique as jest.Mock;
 
 const hostileQuery = {
   ip: "10.9.9.9",
@@ -143,6 +145,7 @@ describe("exécution target-bound", () => {
       version: null,
     }));
     findUser.mockResolvedValue({ pkeyfile: "C:\\keys\\alice.ppk" });
+    findServerHome.mockResolvedValue(null);
   });
 
   it("PuTTY ignore ip, hostname et compte de la query", async () => {
@@ -189,6 +192,51 @@ describe("exécution target-bound", () => {
     expect(result.body.hostname).toBe("srvA");
     expect(result.body.launchHost).toBe("10.1.1.1");
     expect(result.body.serverId).toBe(5);
+  });
+
+  it.each([
+    ["/data/harp", "/data/harp/HARP_FILES"],
+    ["/data/harp/", "/data/harp/HARP_FILES"],
+    ["/data/harp/HARP_FILES", "/data/harp/HARP_FILES"],
+    ["/data/harp/HARP_FILES/", "/data/harp/HARP_FILES"],
+    ["", "/"],
+    ["   ", "/"],
+    ["N/A", "/"],
+    ["  N/A  ", "/"],
+    ["/data/mon repertoire", "/data/mon%20repertoire/HARP_FILES"],
+    ["/opt/a b?c#d&e@f%g", "/opt/a%20b%3Fc%23d%26e%40f%25g/HARP_FILES"],
+  ])("FileZilla résout pshome %j vers %s", async (pshome, remotePath) => {
+    findServerHome.mockResolvedValue({ pshome });
+    const result = await consume(sign(serverPayload("filezilla")), "filezilla", {
+      pshome: "/tmp/client",
+    });
+    expect(result.status).toBe(200);
+    expect(result.body.cmdarg).toBe(
+      `--logontype=interactive sftp://alice@10.1.1.1:22${remotePath}`
+    );
+    expect(String(result.body.cmdarg)).not.toContain("10.9.9.9");
+    expect(String(result.body.cmdarg)).not.toContain("bob");
+    expect(String(result.body.cmdarg)).not.toContain("/tmp/client");
+    expect(String(result.body.cmdarg).split(" ")).toHaveLength(2);
+    expect(findServerHome).toHaveBeenCalledWith({
+      where: { id: 5 },
+      select: { pshome: true },
+    });
+  });
+
+  it("FileZilla ouvre la racine quand le serveur ne fournit pas de pshome", async () => {
+    findServerHome.mockResolvedValue(null);
+    const result = await consume(sign(serverPayload("filezilla")), "filezilla");
+    expect(result.status).toBe(200);
+    expect(result.body.cmdarg).toBe("--logontype=interactive sftp://alice@10.1.1.1:22/");
+  });
+
+  it("PuTTY ne relit pas le pshome du serveur", async () => {
+    findServerHome.mockResolvedValue({ pshome: "/data/harp" });
+    const result = await consume(sign(serverPayload("putty")), "putty");
+    expect(result.status).toBe(200);
+    expect(result.body.cmdarg).toBe("");
+    expect(findServerHome).not.toHaveBeenCalled();
   });
 
   it("SQL*Plus ignore aliasql de la query", async () => {
@@ -392,6 +440,7 @@ describe("émission puis consommation", () => {
       version: null,
     }));
     findUser.mockResolvedValue({ pkeyfile: "C:\\keys\\alice.ppk" });
+    findServerHome.mockResolvedValue(null);
   });
 
   it("enchaîne un hôte autorisé jusqu'à la commande signée", async () => {

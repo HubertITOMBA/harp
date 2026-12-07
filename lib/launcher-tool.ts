@@ -10,6 +10,68 @@ export type LauncherToolResult = {
   body: Record<string, unknown>;
 };
 
+const FILEZILLA_REMOTE_SUFFIX = "/HARP_FILES";
+
+/**
+ * Déduit le répertoire distant FileZilla depuis le pshome du serveur autorisé.
+ * Un pshome vide, absent ou égal à N/A ouvre la racine distante.
+ * Le suffixe HARP_FILES n'est pas ajouté une seconde fois.
+ *
+ * @param pshome - Valeur harpserve.pshome relue en base, jamais une valeur du navigateur
+ * @returns Chemin distant commençant par /
+ */
+export function resolveFileZillaRemoteDirectory(pshome: string | null | undefined): string {
+  const trimmed = (pshome ?? "").trim();
+  if (trimmed === "" || trimmed === "N/A") {
+    return "/";
+  }
+
+  let directory = trimmed.replace(/\/+$/, "");
+  if (directory === "") {
+    return "/";
+  }
+  if (!directory.startsWith("/")) {
+    directory = `/${directory}`;
+  }
+  if (directory === FILEZILLA_REMOTE_SUFFIX || directory.endsWith(FILEZILLA_REMOTE_SUFFIX)) {
+    return directory;
+  }
+  return `${directory}${FILEZILLA_REMOTE_SUFFIX}`;
+}
+
+/**
+ * Encode les segments d'un chemin SFTP en conservant les séparateurs /.
+ *
+ * @param remoteDirectory - Chemin déjà résolu, commençant par /
+ * @returns Chemin utilisable dans une URL SFTP, sans espace littéral
+ */
+export function encodeFileZillaRemotePath(remoteDirectory: string): string {
+  if (remoteDirectory === "/") {
+    return "/";
+  }
+  const segments = remoteDirectory.split("/").filter((segment) => segment.length > 0);
+  return `/${segments.map((segment) => encodeURIComponent(segment)).join("/")}`;
+}
+
+/**
+ * Relit le pshome du serveur déjà identifié par le jeton.
+ * Un client Prisma incomplet ne fournit aucun répertoire client.
+ *
+ * @param serverId - Identifiant de serveur présent dans le jeton vérifié
+ * @returns pshome en base, ou null si la ligne est absente
+ */
+async function readServerPsHome(serverId: number): Promise<string | null> {
+  const delegate = db.harpserve;
+  if (delegate == null || typeof delegate.findUnique !== "function") {
+    return null;
+  }
+  const row = await delegate.findUnique({
+    where: { id: serverId },
+    select: { pshome: true },
+  });
+  return row?.pshome ?? null;
+}
+
 /**
  * Indique si l'outil est configuré, sans construire d'arguments de cible.
  * ptversion, aliasql et ip ne sont pas des paramètres de cette lecture.
@@ -76,6 +138,7 @@ export async function readLauncherAvailability(input: {
 /**
  * Construit la commande d'un jeton v2.
  * hostname, IP, aliasql et ptversion viennent uniquement du payload signé.
+ * Le répertoire FileZilla est relu depuis harpserve.pshome pour le serverId signé.
  *
  * @param payload - Cible déjà vérifiée par verifyTargetBoundLauncherToken
  */
@@ -155,7 +218,10 @@ export async function readTargetBoundLauncherTool(
     const hostname = payload.hostname.trim();
     launchHost = ip !== "" ? ip : hostname;
     if (tool === "filezilla") {
-      dynamicArgs = `--logontype=interactive sftp://${netid}@${ip}:22/`;
+      const remoteDirectory = encodeFileZillaRemotePath(
+        resolveFileZillaRemoteDirectory(await readServerPsHome(payload.serverId))
+      );
+      dynamicArgs = `--logontype=interactive sftp://${netid}@${ip}:22${remoteDirectory}`;
     }
   } else if (tool === "sqlplus") {
     dynamicArgs = `/@${payload.aliasql}`;
