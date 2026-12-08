@@ -37,6 +37,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 interface HarpPageProps {
   id: number
+  /** Affiche l'info-bulle PuTTY. Réservé à la fenêtre Serveurs de la fiche. */
+  showPuttyTooltip?: boolean
 }
 
 /**
@@ -71,7 +73,7 @@ interface ServerDataItem {
   } | null;
 }
 
-export default function HarpPage({ id }: HarpPageProps) {
+export default function HarpPage({ id, showPuttyTooltip = false }: HarpPageProps) {
   const [serverData, setServerData] = useState<ServerDataItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -363,17 +365,32 @@ export default function HarpPage({ id }: HarpPageProps) {
         const serverId = item.serverId;
         const hasIp = item.harpserve.ip.trim() !== "";
 
+        const puttyAction = (
+          <PuttyLink
+            host={item.harpserve.srv || item.harpserve.ip || ""}
+            ip={item.harpserve.ip || ""}
+            envId={id}
+            serverId={item.serverId ?? undefined}
+            className="inline-flex items-center justify-center h-6 w-6 p-0 border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md"
+          >
+            <Server className="h-4 w-4" />
+          </PuttyLink>
+        );
+
         return (
           <div className="flex items-center gap-1">
-            <PuttyLink
-              host={item.harpserve.srv || item.harpserve.ip || ""}
-              ip={item.harpserve.ip || ""}
-              envId={id}
-              serverId={item.serverId ?? undefined}
-              className="inline-flex items-center justify-center h-6 w-6 p-0 border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md"
-            >
-              <Server className="h-4 w-4" />
-            </PuttyLink>
+            {showPuttyTooltip ? (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">{puttyAction}</span>
+                  </TooltipTrigger>
+                  <TooltipContent className="z-[250]">Connexion SSH via PuTTY</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            ) : (
+              puttyAction
+            )}
             {isLaunchableServerId(serverId) ? (
               <TooltipProvider>
                 <Tooltip>
@@ -409,7 +426,7 @@ export default function HarpPage({ id }: HarpPageProps) {
       },
       enableSorting: false,
     },
-  ], [id]);
+  ], [id, showPuttyTooltip]);
 
   // Callback pour gérer la visibilité des colonnes
   const handleColumnVisibilityChange = useCallback((updater: VisibilityState | ((old: VisibilityState) => VisibilityState)) => {

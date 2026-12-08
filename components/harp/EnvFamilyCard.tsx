@@ -205,19 +205,17 @@ export function EnvFamilyCard({
             <div className="px-3 py-2">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6">
                 <div className="divide-y divide-orange-100">
-                  <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                    <Label className="text-[11px] font-semibold text-slate-800">Version HARP</Label>
-                    <div className="text-xs font-mono text-slate-900 text-right flex flex-wrap items-center justify-end gap-2">
+                  <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                    <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Version HARP</Label>
+                    <div className="text-xs font-mono text-slate-900 text-right">
                       {envsharp.harprelease ? (
-                        <HarpUrlLink href={envsharp.url || "#"} className="font-semibold text-harpOrange hover:underline">
-                          {envsharp.harprelease}
-                        </HarpUrlLink>
+                        <span>{envsharp.harprelease}</span>
                       ) : null}
                     </div>
                   </div>
 
-                  <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                    <Label className="text-[11px] font-semibold text-slate-800">Version PSoft (Designer)</Label>
+                  <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                    <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Version PSoft (Designer)</Label>
                     <div className="text-xs font-mono text-slate-900 text-right">
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -232,23 +230,30 @@ export function EnvFamilyCard({
                     </div>
                   </div>
 
-                  <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                    <Label className="text-[11px] font-semibold text-slate-800">Version PTools</Label>
+                  <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                    <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Version PTools (DataMover)</Label>
                     <div className="text-xs font-mono text-slate-900 text-right">
-                      <HarpUrlLink href={envsharp.url || "#"} className="font-semibold text-harpOrange hover:underline">
-                        {envsharp.ptversion || "N/A"}
-                      </HarpUrlLink>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex">
+                            <PSDMTLink className="font-semibold text-harpOrange hover:underline cursor-pointer" ptversion={envsharp.ptversion} aliasql={envsharp.aliasql} envId={envsharp.id}>
+                              {envsharp.ptversion || "N/A"}
+                            </PSDMTLink>
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>Lancer PeopleSoft Data Mover</TooltipContent>
+                      </Tooltip>
                     </div>
                   </div>
 
-                  <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                    <Label className="text-[11px] font-semibold text-slate-800">COBOL</Label>
+                  <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                    <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">COBOL</Label>
                     <div className="text-xs font-mono text-slate-900 text-right">{envsharp.volum || "N/A"}</div>
                   </div>
 
                   {envsharp.harpenvinfo?.[0]?.datmaj ? (
-                    <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                      <Label className="text-[11px] font-semibold text-slate-800">Date maj</Label>
+                    <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                      <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Date maj</Label>
                       <div className="text-xs font-mono text-slate-900 text-right">
                         {new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(envsharp.harpenvinfo[0].datmaj!)}
                       </div>
@@ -256,8 +261,8 @@ export function EnvFamilyCard({
                   ) : null}
 
                   {envsharp.harpenvinfo?.[0]?.refreshdt ? (
-                    <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                      <Label className="text-[11px] font-semibold text-slate-800">Dernier refresh</Label>
+                    <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                      <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Dernier refresh</Label>
                       <div className="text-xs font-mono text-slate-900 text-right">
                         {new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "medium" }).format(envsharp.harpenvinfo[0].refreshdt!)}
                       </div>
@@ -265,8 +270,8 @@ export function EnvFamilyCard({
                   ) : null}
 
                   {envsharp.harpenvinfo?.[0]?.pswd_ft_exploit ? (
-                    <div className="py-2 grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-[165px_1fr] sm:items-center sm:gap-3">
-                      <Label className="text-[11px] font-semibold text-slate-800">Password FT_EXPLOIT</Label>
+                    <div className="py-2 grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center sm:gap-3">
+                      <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Password FT_EXPLOIT</Label>
                       <div className="min-w-0 max-w-full sm:text-right [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal">
                         <CopyPasswordButton password={envsharp.harpenvinfo[0].pswd_ft_exploit!} label="Copier le mot de passe" />
                       </div>
@@ -274,8 +279,8 @@ export function EnvFamilyCard({
                   ) : null}
 
                   {envsharp.harpenvinfo?.[0]?.pswd_oraquery ? (
-                    <div className="py-2 grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-[165px_1fr] sm:items-center sm:gap-3">
-                      <Label className="text-[11px] font-semibold text-slate-800">Password ORAQUERY</Label>
+                    <div className="py-2 grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center sm:gap-3">
+                      <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Password ORAQUERY</Label>
                       <div className="min-w-0 max-w-full sm:text-right [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal">
                         <CopyPasswordButton password={envsharp.harpenvinfo[0].pswd_oraquery} label="Copier le mot de passe" />
                       </div>
@@ -283,8 +288,8 @@ export function EnvFamilyCard({
                   ) : null}
 
                   {envsharp.harpenvinfo?.[0]?.userunx ? (
-                    <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                      <Label className="text-[11px] font-semibold text-slate-800">Sudo Sudoer</Label>
+                    <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                      <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Sudo Sudoer</Label>
                       <div className="text-xs font-mono text-slate-900 text-right">
                         <span className="inline-flex items-center rounded bg-harpOrange px-2 py-1 text-white text-[10px]">
                           {envsharp.harpenvinfo[0].userunx}
@@ -296,32 +301,16 @@ export function EnvFamilyCard({
 
                 <div className="divide-y divide-orange-100">
                   {envsharp.harpenvinfo?.[0]?.datadt ? (
-                    <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                      <Label className="text-[11px] font-semibold text-slate-800">Image production</Label>
+                    <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                      <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Image production</Label>
                       <div className="text-xs font-mono text-slate-900 text-right">
                         {new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "medium" }).format(envsharp.harpenvinfo[0].datadt!)}
                       </div>
                     </div>
                   ) : null}
 
-                  <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                    <Label className="text-[11px] font-semibold text-slate-800">Schéma Oracle (DataMover)</Label>
-                    <div className="text-xs font-mono text-slate-900 text-right">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="inline-flex">
-                            <PSDMTLink className="font-semibold text-harpOrange hover:underline cursor-pointer" ptversion={envsharp.ptversion} aliasql={envsharp.aliasql} envId={envsharp.id}>
-                              {envsharp.oraschema || "N/A"}
-                            </PSDMTLink>
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent>Datamover</TooltipContent>
-                      </Tooltip>
-                    </div>
-                  </div>
-
-                  <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                    <Label className="text-[11px] font-semibold text-slate-800">Instance Oracle</Label>
+                  <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                    <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Instance Oracle</Label>
                     <div className="text-xs font-mono text-slate-900 text-right">
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -336,8 +325,8 @@ export function EnvFamilyCard({
                     </div>
                   </div>
 
-                  <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                    <Label className="text-[11px] font-semibold text-slate-800">Alias SQL*Net / Schéma</Label>
+                  <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                    <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Alias SQL*Net / Schéma</Label>
                     <div className="text-xs font-mono text-slate-900 text-right">
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -354,8 +343,8 @@ export function EnvFamilyCard({
 
                   {envsharp.serverInfo ? (
                     <>
-                      <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                        <Label className="text-[11px] font-semibold text-slate-800">Serveur</Label>
+                      <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                        <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Serveur</Label>
                         <div className="text-xs font-mono text-slate-900 text-right">
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -376,8 +365,8 @@ export function EnvFamilyCard({
                         </div>
                       </div>
 
-                      <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                        <Label className="text-[11px] font-semibold text-slate-800">PS Home</Label>
+                      <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                        <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">PS Home</Label>
                         <div className="text-xs font-mono text-slate-900 text-right">
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -399,16 +388,16 @@ export function EnvFamilyCard({
                         </div>
                       </div>
 
-                      <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                        <Label className="text-[11px] font-semibold text-slate-800">Psoft User</Label>
+                      <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                        <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Psoft User</Label>
                         <div className="text-xs font-mono text-slate-900 text-right">
                           {envsharp.serverInfo.psuser || "N/A"}
                         </div>
                       </div>
 
                       {envsharp.serverInfo.domain ? (
-                        <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                          <Label className="text-[11px] font-semibold text-slate-800">Domaine</Label>
+                        <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                          <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Domaine</Label>
                           <div className="text-xs font-mono text-slate-900 text-right">
                             {envsharp.serverInfo.domain}
                           </div>
@@ -418,8 +407,8 @@ export function EnvFamilyCard({
                   ) : null}
 
                   {envsharp.harpenvinfo?.[0]?.modedt ? (
-                    <div className="py-2 grid grid-cols-[165px_1fr] items-center gap-3">
-                      <Label className="text-[11px] font-semibold text-slate-800">Dernier mis à jour</Label>
+                    <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
+                      <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Dernier mis à jour</Label>
                       <div className="text-xs font-mono text-slate-900 text-right">
                         {new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(envsharp.harpenvinfo[0].modedt!)}
                       </div>

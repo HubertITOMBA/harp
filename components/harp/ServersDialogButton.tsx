@@ -39,7 +39,7 @@ export function ServersDialogButton({ envId, envName }: ServersDialogButtonProps
             <span className="text-slate-700">- {envName}</span>
           </DialogTitle>
         </DialogHeader>
-        {open ? <LazyEnvServRoles id={envId} /> : null}
+        {open ? <LazyEnvServRoles id={envId} showPuttyTooltip /> : null}
       </DialogContent>
     </Dialog>
   );
