@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Shield, Loader2 } from "lucide-react";
 import { addUserRoles } from '@/actions/user-roles';
+import { PORTAL_ADMIN_ROLE } from '@/lib/user-roles';
 import { useRouter } from 'next/navigation';
 import { toast } from "react-toastify";
 
@@ -21,9 +22,12 @@ interface AddRolesFormProps {
 export function AddRolesForm({ netid, availableRoles, assignedRoles }: AddRolesFormProps) {
   const router = useRouter();
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
+  const [grantConfirm, setGrantConfirm] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const includesPortalAdmin = selectedRoles.includes(PORTAL_ADMIN_ROLE);
 
   const handleRoleToggle = (role: string) => {
+    setGrantConfirm(false);
     setSelectedRoles(prev => 
       prev.includes(role) 
         ? prev.filter(r => r !== role)
@@ -47,8 +51,13 @@ export function AddRolesForm({ netid, availableRoles, assignedRoles }: AddRolesF
       return;
     }
 
+    if (includesPortalAdmin && !grantConfirm) {
+      setGrantConfirm(true);
+      return;
+    }
+
     startTransition(async () => {
-      const result = await addUserRoles(netid, selectedRoles);
+      const result = await addUserRoles(netid, selectedRoles, includesPortalAdmin);
       
       if (result.success) {
         toast.success(result.message);
@@ -115,6 +124,23 @@ export function AddRolesForm({ netid, availableRoles, assignedRoles }: AddRolesF
           </div>
         ))}
       </div>
+
+      {grantConfirm && (
+        <div className="rounded-md border border-orange-400 bg-orange-50 p-3 space-y-2">
+          <p className="text-sm font-semibold text-slate-900">Attribuer PORTAL_ADMIN à {netid} ?</p>
+          <p className="text-xs sm:text-sm text-slate-800">
+            Ce rôle accorde l&apos;administration du portail, toutes les familles d&apos;environnements et tous les périmètres. La personne pourra modifier les utilisateurs, les rôles et les habilitations.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={() => setGrantConfirm(false)}>
+              Annuler
+            </Button>
+            <Button type="submit" size="sm" disabled={isPending} className="bg-orange-500 hover:bg-orange-600 text-white">
+              Confirmer l&apos;attribution de PORTAL_ADMIN
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Boutons d'action */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-4 pt-3 sm:pt-4 border-t">

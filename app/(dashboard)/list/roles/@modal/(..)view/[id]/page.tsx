@@ -27,6 +27,18 @@ const ViewRoleModal = async ({ params }: { params: Promise<{ id: string }> }) =>
             }
           }
         }
+      },
+      harproleenv: {
+        select: {
+          envsharp: {
+            select: {
+              id: true,
+              env: true,
+              harptypenv: { select: { typenv: true } },
+              harpscope: { select: { code: true } },
+            },
+          },
+        },
       }
     }
   });  

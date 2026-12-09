@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { requirePortalAdmin } from "@/lib/require-portal-admin";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { addUsersToRole } from "@/actions/user-roles";
+import { PORTAL_ADMIN_CONFIRM_REQUIRED, PORTAL_ADMIN_ROLE } from "@/lib/portal-admin-membership";
 
 const CreateUserRolesSchema = z.object({
   netid: z.string().min(1, "Le NetID est requis").max(32),
@@ -30,6 +32,10 @@ export async function createUserRoles(formData: FormData) {
     };
 
     const validatedData = CreateUserRolesSchema.parse(rawData);
+
+    if (validatedData.role === PORTAL_ADMIN_ROLE && formData.get("confirmPortalAdmin") !== "oui") {
+      return { success: false, error: PORTAL_ADMIN_CONFIRM_REQUIRED };
+    }
 
     // Vérifier que l'utilisateur existe dans la table User
     const user = await db.user.findUnique({
@@ -61,6 +67,19 @@ export async function createUserRoles(formData: FormData) {
 
     if (existingUserRole) {
       return { success: false, error: "Cette attribution de rôle existe déjà" };
+    }
+
+    if (validatedData.role === PORTAL_ADMIN_ROLE) {
+      const granted = await addUsersToRole(harprole.id, [user.id], true);
+      if (!granted.success) {
+        return { success: false, error: granted.error };
+      }
+      return {
+        success: true,
+        message: `Le rôle ${validatedData.role} a été attribué à ${validatedData.netid} avec succès`,
+        netid: validatedData.netid,
+        role: validatedData.role,
+      };
     }
 
     const newUserRole = await db.harpuseroles.create({

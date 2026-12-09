@@ -287,16 +287,6 @@ export function EnvFamilyCard({
                     </div>
                   ) : null}
 
-                  {envsharp.harpenvinfo?.[0]?.userunx ? (
-                    <div className="py-2 grid grid-cols-[165px_minmax(0,1fr)] sm:grid-cols-[220px_minmax(0,1fr)] items-center gap-3">
-                      <Label className="text-[11px] font-semibold text-slate-800 sm:whitespace-nowrap">Sudo Sudoer</Label>
-                      <div className="text-xs font-mono text-slate-900 text-right">
-                        <span className="inline-flex items-center rounded bg-harpOrange px-2 py-1 text-white text-[10px]">
-                          {envsharp.harpenvinfo[0].userunx}
-                        </span>
-                      </div>
-                    </div>
-                  ) : null}
                 </div>
 
                 <div className="divide-y divide-orange-100">

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Users, Shield, Plus } from "lucide-react";
 import { createUserRoles } from '@/actions/create-useroles';
+import { PORTAL_ADMIN_ROLE } from '@/lib/user-roles';
 import { toast } from 'react-toastify';
 import { Combobox } from "@/components/ui/combobox";
 
@@ -32,6 +33,7 @@ export function CreateUserRolesDialog() {
   const [selectedNetid, setSelectedNetid] = useState<string>('');
   const [selectedRole, setSelectedRole] = useState<string>('');
   const [selectedRolep, setSelectedRolep] = useState<string>('Y');
+  const [grantConfirm, setGrantConfirm] = useState(false);
 
   useEffect(() => {
     async function fetchData() {
@@ -65,10 +67,18 @@ export function CreateUserRolesDialog() {
       return;
     }
     
+    if (selectedRole === PORTAL_ADMIN_ROLE && !grantConfirm) {
+      setGrantConfirm(true);
+      return;
+    }
+
     const formData = new FormData();
     formData.append('netid', selectedNetid);
     formData.append('role', selectedRole);
     formData.append('rolep', selectedRolep);
+    if (selectedRole === PORTAL_ADMIN_ROLE) {
+      formData.append('confirmPortalAdmin', 'oui');
+    }
     
     startTransition(async () => {
       const result = await createUserRoles(formData);
@@ -145,7 +155,10 @@ export function CreateUserRolesDialog() {
                 label: `${role.role} - ${role.descr}`,
               }))}
               value={selectedRole}
-              onValueChange={setSelectedRole}
+              onValueChange={(value) => {
+                setGrantConfirm(false);
+                setSelectedRole(value);
+              }}
               placeholder="Sélectionner un rôle"
               searchPlaceholder="Rechercher un rôle..."
               emptyMessage="Aucun rôle trouvé."
@@ -173,6 +186,18 @@ export function CreateUserRolesDialog() {
           />
         </div>
       </div>
+
+      {grantConfirm && (
+        <div className="rounded-md border border-orange-400 bg-orange-50 p-3 space-y-2">
+          <p className="text-sm font-semibold text-slate-900">Attribuer PORTAL_ADMIN à {selectedNetid} ?</p>
+          <p className="text-xs sm:text-sm text-slate-800">
+            Ce rôle accorde l&apos;administration du portail, toutes les familles d&apos;environnements et tous les périmètres. La personne pourra modifier les utilisateurs, les rôles et les habilitations. Confirmez en cliquant à nouveau sur Attribuer le rôle.
+          </p>
+          <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={() => setGrantConfirm(false)}>
+            Annuler
+          </Button>
+        </div>
+      )}
 
       {errors.general && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">

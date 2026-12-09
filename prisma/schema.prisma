@@ -105,6 +105,7 @@ model envsharp {
   harpenvinfo   harpenvinfo[]
   harpmonitor   harpmonitor[]
   harpenvdispo  harpenvdispo[]
+  harproleenv   harproleenv[]
   statutenv     statutenv?     @relation(fields: [statenvId], references: [id])
   releaseenv    releaseenv?    @relation(fields: [releaseId], references: [id])
   harptypenv    harptypenv?    @relation(fields: [typenvid], references: [typenvid])
@@ -977,6 +978,7 @@ model harproles {
   harpuseroles    harpuseroles[]
   harpmenurole    harpmenurole[]
   harprolesubrole harprolesubrole[]
+  harproleenv     harproleenv[]
 }
 
 //  harproles     harproles    @relation(fields: [id], references: [id], onDelete: Cascade)
@@ -1237,4 +1239,17 @@ model harpsubroletypenv {
   @@id([subroleId, typenvid])
   @@index([subroleId])
   @@index([typenvid])
+}
+
+/// Association directe d'un environnement à un rôle, sur le même principe que harpuseroles.
+/// La clé (roleId, envId) interdit le doublon. datmaj est posé à la création.
+model harproleenv {
+  roleId    Int
+  envId     Int
+  datmaj    DateTime  @default(now()) @db.Timestamp(0)
+  harproles harproles @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  envsharp  envsharp  @relation(fields: [envId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, envId])
+  @@index([envId])
 }

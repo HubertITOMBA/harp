@@ -16,6 +16,10 @@ jest.mock("@/lib/require-portal-admin", () => ({
   requirePortalAdmin: jest.fn(),
 }));
 
+jest.mock("@/auth", () => ({
+  auth: jest.fn(),
+}));
+
 jest.mock("@/lib/prisma", () => ({
   __esModule: true,
   default: {

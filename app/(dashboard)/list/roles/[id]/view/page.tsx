@@ -29,6 +29,18 @@ export default async function ViewRolePage({ params }: { params: Promise<{ id: s
             }
           }
         }
+      },
+      harproleenv: {
+        select: {
+          envsharp: {
+            select: {
+              id: true,
+              env: true,
+              harptypenv: { select: { typenv: true } },
+              harpscope: { select: { code: true } },
+            },
+          },
+        },
       }
     }
   });

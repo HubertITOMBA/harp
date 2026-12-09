@@ -57,7 +57,19 @@ export async function getHarpRoleByIdWithUsers(id: string | number) {
             }
           }
         }
-      }
+      },
+      harproleenv: {
+        select: {
+          envsharp: {
+            select: {
+              id: true,
+              env: true,
+              harptypenv: { select: { typenv: true } },
+              harpscope: { select: { code: true } },
+            },
+          },
+        },
+      },
     }
   });
 }

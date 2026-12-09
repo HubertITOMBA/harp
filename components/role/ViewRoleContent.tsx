@@ -1,39 +1,12 @@
 "use client"
 
-import React from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Shield, FileText, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Shield } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleSubrolesPanel } from "@/components/role/RoleSubrolesPanel";
-import { 
-  ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  getFilteredRowModel,
-  SortingState,
-  useReactTable,
-} from "@tanstack/react-table";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ArrowUpDown } from "lucide-react";
-import { useState } from "react";
-
-interface UserWithRole {
-  id: number;
-  netid: string | null;
-  nom: string | null;
-  prenom: string | null;
-  email: string | null;
-}
+import { RoleUsersPanel, type RoleUserRow } from "@/components/role/RoleUsersPanel";
+import { RoleEnvironmentsPanel, type RoleEnvironmentRow } from "@/components/role/RoleEnvironmentsPanel";
+import { readRoleSubroles } from "@/actions/rbac-admin";
 
 interface ViewRoleContentProps {
   role: {
@@ -42,233 +15,128 @@ interface ViewRoleContentProps {
     descr: string;
     slug: string | null;
     harpuseroles: Array<{
-      user: UserWithRole;
+      user: RoleUserRow;
+    }>;
+    harproleenv?: Array<{
+      envsharp: {
+        id: number;
+        env: string;
+        harptypenv: { typenv: string } | null;
+        harpscope: { code: string } | null;
+      };
     }>;
   };
+  onUsersChanged?: () => void | Promise<void>;
+  layout?: "dialog" | "page";
 }
 
-type UserRow = UserWithRole;
+/**
+ * Fiche de consultation d'un rôle.
+ * Le bandeau d'informations et les onglets restent hors de la zone défilante en fenêtre.
+ *
+ * @param role - Rôle, utilisateurs et environnements déjà chargés
+ * @param onUsersChanged - Recharge optionnelle demandée par le dialogue
+ * @param layout - `dialog` borne la hauteur ; `page` laisse le document défiler
+ */
+export function ViewRoleContent({ role, onUsersChanged, layout = "page" }: ViewRoleContentProps) {
+  const [activeTab, setActiveTab] = useState("users");
+  const [subroleCount, setSubroleCount] = useState<number | null>(null);
+  const constrained = layout === "dialog";
+  const users = useMemo(
+    () => role.harpuseroles.map((link) => link.user),
+    [role.harpuseroles]
+  );
+  const environments = useMemo<RoleEnvironmentRow[]>(
+    () => (role.harproleenv ?? [])
+      .map((link) => ({
+        id: link.envsharp.id,
+        name: link.envsharp.env,
+        family: link.envsharp.harptypenv?.typenv ?? null,
+        scope: link.envsharp.harpscope?.code ?? null,
+      }))
+      .sort((left, right) => left.name.localeCompare(right.name, "fr")),
+    [role.harproleenv]
+  );
 
-const userColumns: ColumnDef<UserRow>[] = [
-  {
-    accessorKey: 'netid',
-    header: ({ column }) => {
-      return (
-        <Button
-          variant='ghost'
-          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          className="h-7 text-[10px] sm:text-xs"
-        >
-          Net ID
-          <ArrowUpDown className='ml-1 h-2.5 w-2.5' />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      return <div className="font-semibold text-[10px] sm:text-xs">{row.getValue('netid')}</div>
+  const loadSubroleCount = useCallback(async () => {
+    const result = await readRoleSubroles(role.id);
+    if (result.success) {
+      setSubroleCount(result.data.subroles.length);
     }
-  },
-  {
-    accessorKey: 'nom',
-    header: ({ column }) => {
-      return (
-        <Button
-          variant='ghost'
-          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          className="h-7 text-[10px] sm:text-xs"
-        >
-          Nom
-          <ArrowUpDown className='ml-1 h-2.5 w-2.5' />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      return <div className="text-[10px] sm:text-xs">{row.getValue('nom') || '-'}</div>
-    }
-  },
-  {
-    accessorKey: 'prenom',
-    header: ({ column }) => {
-      return (
-        <Button
-          variant='ghost'
-          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          className="h-7 text-[10px] sm:text-xs"
-        >
-          Prénom
-          <ArrowUpDown className='ml-1 h-2.5 w-2.5' />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      return <div className="text-[10px] sm:text-xs">{row.getValue('prenom') || '-'}</div>
-    }
-  },
-  {
-    accessorKey: 'email',
-    header: ({ column }) => {
-      return (
-        <Button
-          variant='ghost'
-          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          className="h-7 text-[10px] sm:text-xs"
-        >
-          Email
-          <ArrowUpDown className='ml-1 h-2.5 w-2.5' />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      return <div className="text-[10px] sm:text-xs">{row.getValue('email') || '-'}</div>
-    }
-  },
-];
+  }, [role.id]);
 
-export function ViewRoleContent({ role }: ViewRoleContentProps) {
-  const [sorting, setSorting] = useState<SortingState>([]);
+  useEffect(() => {
+    void loadSubroleCount();
+  }, [loadSubroleCount]);
 
-  const users = role.harpuseroles.map(ur => ur.user);
-
-  const table = useReactTable({
-    data: users,
-    columns: userColumns,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    onSortingChange: setSorting,
-    state: {
-      sorting,
-    },
-  });
+  const tabContentClass = constrained
+    ? "mt-2 min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden"
+    : "mt-2 data-[state=inactive]:hidden";
+  const tabListClass = "!grid h-8 w-full shrink-0 grid-cols-3 gap-1 !rounded-md !bg-transparent !p-0";
+  const tabTriggerClass = "!h-8 w-full rounded-md border border-slate-300 !bg-slate-100 px-1 text-[12px] font-medium !text-slate-900 !shadow-none focus-visible:!ring-orange-500 data-[state=active]:!border-orange-700 data-[state=active]:!bg-orange-600 data-[state=active]:!font-bold data-[state=active]:!text-white data-[state=active]:!shadow-none dark:!border-slate-500 dark:!bg-slate-800 dark:!text-slate-100 dark:data-[state=active]:!border-orange-400 dark:data-[state=active]:!bg-orange-600 dark:data-[state=active]:!text-white sm:text-[13px]";
 
   return (
-    <div className="space-y-3">
-      {/* Informations générales */}
-      <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
-        <CardHeader className="harp-card-header py-2 px-3">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-white/20 rounded-lg">
-              <Shield className="h-4 w-4" />
-            </div>
-            <CardTitle className="text-base sm:text-lg">Informations générales</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent className="p-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 lg:gap-3">
-            <div className="space-y-1">
-              <Label className="text-[9px] font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-t-md">
-                <Shield className="h-2.5 w-2.5 text-orange-600" />
-                Nom du rôle
-              </Label>
-              <div className="p-2 bg-orange-50 rounded-md rounded-tl-none border border-orange-200 border-t-0 text-xs font-medium text-slate-900 font-mono shadow-sm">
-                {role.role}
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-[9px] font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-t-md">
-                <FileText className="h-2.5 w-2.5 text-orange-600" />
-                Description
-              </Label>
-              <div className="p-2 bg-orange-50 rounded-md rounded-tl-none border border-orange-200 border-t-0 text-xs font-medium text-slate-900 shadow-sm">
-                {role.descr}
-              </div>
-            </div>
-            {role.slug && (
-              <div className="space-y-1 md:col-span-2">
-                <Label className="text-[9px] font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-t-md">
-                  <Shield className="h-2.5 w-2.5 text-orange-600" />
-                  Slug
-                </Label>
-                <div className="p-2 bg-orange-50 rounded-md rounded-tl-none border border-orange-200 border-t-0 text-xs font-medium text-slate-900 shadow-sm">
-                  {role.slug}
-                </div>
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+    <div className={constrained ? "flex h-full min-h-0 flex-col gap-2" : "space-y-2"}>
+      <section className="shrink-0 rounded-md border border-orange-200 bg-orange-50 px-3 py-1.5 dark:border-orange-800 dark:bg-orange-950/40">
+        <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:text-orange-100">
+          <Shield className="h-3 w-3 text-orange-600 dark:text-orange-300" />
+          Informations générales
+        </p>
+        <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px]">
+          <span className="font-mono font-semibold text-slate-900 dark:text-orange-50">{role.role}</span>
+          <span className="text-slate-800 dark:text-orange-100">{role.descr}</span>
+          {role.slug && (
+            <span className="font-mono text-xs text-slate-600 dark:text-orange-200">{role.slug}</span>
+          )}
+        </div>
+      </section>
 
-      <Tabs defaultValue="users" className="space-y-2">
-        <TabsList>
-          <TabsTrigger value="users">Utilisateurs</TabsTrigger>
-          <TabsTrigger value="subroles">Sous-rôles</TabsTrigger>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          setActiveTab(value);
+          void loadSubroleCount();
+        }}
+        className={constrained ? "flex min-h-0 flex-1 flex-col" : "space-y-2"}
+      >
+        <TabsList className={tabListClass}>
+          <TabsTrigger value="subroles" className={tabTriggerClass}>
+            Sous-rôles ({subroleCount ?? "…"})
+          </TabsTrigger>
+          <TabsTrigger value="users" className={tabTriggerClass}>
+            Utilisateurs ({users.length})
+          </TabsTrigger>
+          <TabsTrigger value="environments" className={tabTriggerClass}>
+            Environnements ({environments.length})
+          </TabsTrigger>
         </TabsList>
-        <TabsContent value="users">
-      {users.length > 0 && (
-        <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
-          <CardHeader className="bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-t-lg py-2 px-3">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-white/20 rounded-lg">
-                <Users className="h-4 w-4" />
-              </div>
-              <CardTitle className="text-base sm:text-lg">
-                {users.length} Utilisateur{users.length > 1 ? 's' : ''} avec ce rôle
-              </CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="p-3">
-            <div className="overflow-x-auto">
-              <Table className="min-w-full divide-y divide-gray-200">
-                <TableHeader className="bg-harpOrange text-white text-center text-[10px] sm:text-xs font-bold">
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id} className="h-7 sm:h-8">
-                      {headerGroup.headers.map((header) => {
-                        return (
-                          <TableHead key={header.id} className="text-white bg-harpOrange text-center py-1 px-2">
-                            {header.isPlaceholder
-                              ? null
-                              : flexRender(
-                                  header.column.columnDef.header,
-                                  header.getContext()
-                                )}
-                          </TableHead>
-                        )
-                      })}
-                    </TableRow>
-                  ))}
-                </TableHeader>
-                <TableBody className="divide-y divide-gray-200 bg-white">
-                  {table.getRowModel().rows?.length ? (
-                    table.getRowModel().rows.map((row) => (
-                      <TableRow
-                        key={row.id}
-                        className="hover:bg-harpSkyLight transition-colors duration-200 h-7 sm:h-8"
-                      >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} className="py-1 px-2">
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={userColumns.length} className="h-16 text-center text-xs">
-                        Aucun utilisateur.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {users.length === 0 && (
-        <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
-          <CardContent className="p-4 text-center text-gray-500">
-            <Users className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-            <p className="text-xs sm:text-sm">Aucun utilisateur n&apos;a ce rôle pour le moment.</p>
-          </CardContent>
-        </Card>
-      )}
+        <TabsContent value="subroles" className={tabContentClass}>
+          <RoleSubrolesPanel
+            roleId={role.id}
+            roleName={role.role}
+            fill={constrained}
+            onCountChange={setSubroleCount}
+          />
         </TabsContent>
-        <TabsContent value="subroles">
-          <RoleSubrolesPanel roleId={role.id} roleName={role.role} />
+        <TabsContent value="users" className={tabContentClass}>
+          <RoleUsersPanel
+            roleId={role.id}
+            roleName={role.role}
+            users={users}
+            onUsersChanged={onUsersChanged}
+            fill={constrained}
+          />
+        </TabsContent>
+        <TabsContent value="environments" className={tabContentClass}>
+          <RoleEnvironmentsPanel
+            roleId={role.id}
+            roleName={role.role}
+            environments={environments}
+            onEnvironmentsChanged={onUsersChanged}
+            fill={constrained}
+          />
         </TabsContent>
       </Tabs>
     </div>
   );
 }
-
